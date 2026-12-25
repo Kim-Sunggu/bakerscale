@@ -1,0 +1,8 @@
+{
+  "appId": "com.sgcodelab.bakerscale",
+  "appName": "베이커스케일",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

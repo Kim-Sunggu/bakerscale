@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FAF6F0">
+  <meta name="format-detection" content="telephone=no">
+  <title>베이커스케일</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <p class="app-name">베이커스케일</p>
+    <h1 id="screen-title">비율 계산기</h1>
+  </header>
+
+  <main>
+    <!-- 1. 비율 계산기 -->
+    <section id="tab-calc" class="screen" aria-label="비율 계산기">
+      <div class="readout" aria-live="polite">
+        <p class="readout-label" id="calc-title">새 배합</p>
+        <p class="readout-value"><span id="calc-total">0</span><small>g</small></p>
+        <p class="readout-caption">총 반죽 무게</p>
+        <div class="badges">
+          <span class="badge">총 제빵퍼센트 <b id="calc-total-pct">0%</b></span>
+          <span class="badge badge-accent">수화율 <b id="calc-hydration">0%</b></span>
+        </div>
+      </div>
+      <p id="calc-message" class="notice" role="status" hidden></p>
+
+      <div class="panel">
+        <div class="field">
+          <label for="flour-weight">기준 밀가루 무게</label>
+          <span class="unit-input"><input id="flour-weight" type="number" inputmode="decimal" min="0" step="any" autocomplete="off"><i>g</i></span>
+        </div>
+        <div class="field-grid">
+          <fieldset class="segmented">
+            <legend>계산 방향</legend>
+            <label><input type="radio" name="calc-mode" value="pct" checked><span>% → g</span></label>
+            <label><input type="radio" name="calc-mode" value="grams"><span>g → %</span></label>
+          </fieldset>
+          <fieldset class="segmented">
+            <legend>무게 반올림</legend>
+            <label><input type="radio" name="step-calc" value="1" data-step><span>1g</span></label>
+            <label><input type="radio" name="step-calc" value="0.1" data-step checked><span>0.1g</span></label>
+          </fieldset>
+        </div>
+        <p class="hint" id="calc-mode-hint"></p>
+      </div>
+
+      <div class="panel">
+        <h2>재료</h2>
+        <ul id="calc-rows" class="ingredient-rows"></ul>
+        <button type="button" id="add-row" class="btn btn-quiet btn-wide">재료 추가</button>
+      </div>
+
+      <div class="button-stack">
+        <button type="button" id="save-recipe" class="btn btn-primary">내 레시피로 저장</button>
+        <button type="button" id="go-recipes" class="btn">기본 레시피에서 불러오기</button>
+      </div>
+    </section>
+
+    <!-- 2. 팬 환산기 -->
+    <section id="tab-pan" class="screen" aria-label="팬 환산기" hidden>
+      <div class="readout" aria-live="polite">
+        <p class="readout-label">배합에 곱할 배수</p>
+        <p class="readout-value"><small>×</small><span id="pan-factor">1</span></p>
+        <p class="readout-caption" id="pan-factor-caption"></p>
+      </div>
+      <p id="pan-message" class="notice" role="status" hidden></p>
+
+      <div class="panel pan-compare">
+        <figure>
+          <div class="pan-stage"><div id="pan-shape-source" class="pan-shape"><i></i></div></div>
+          <figcaption><b>원본</b><span id="pan-area-source"></span><span id="pan-volume-source"></span></figcaption>
+        </figure>
+        <figure>
+          <div class="pan-stage"><div id="pan-shape-target" class="pan-shape pan-shape-target"><i></i></div></div>
+          <figcaption><b>목표</b><span id="pan-area-target"></span><span id="pan-volume-target"></span></figcaption>
+        </figure>
+      </div>
+
+      <div class="panel">
+        <div class="field">
+          <label for="pan-source">원본 팬 (레시피에 적힌 팬)</label>
+          <select id="pan-source"></select>
+        </div>
+        <div id="pan-custom-source" class="custom-pan" hidden></div>
+        <div class="field">
+          <label for="pan-target">목표 팬 (내가 쓸 팬)</label>
+          <select id="pan-target"></select>
+        </div>
+        <div id="pan-custom-target" class="custom-pan" hidden></div>
+        <label class="check">
+          <input type="checkbox" id="pan-use-height">
+          <span>높이 포함(부피 기준)</span>
+        </label>
+        <p class="hint">반죽 높이를 같게 맞추려면 끄고, 팬 깊이까지 채우는 반죽이면 켜세요.</p>
+      </div>
+
+      <div class="panel">
+        <h2>현재 배합에 적용</h2>
+        <fieldset class="segmented">
+          <legend>무게 반올림</legend>
+          <label><input type="radio" name="step-pan" value="1" data-step><span>1g</span></label>
+          <label><input type="radio" name="step-pan" value="0.1" data-step checked><span>0.1g</span></label>
+        </fieldset>
+        <div id="pan-result"></div>
+        <button type="button" id="apply-factor" class="btn btn-primary btn-wide">현재 계산기 배합에 배수 적용</button>
+      </div>
+    </section>
+
+    <!-- 3. 온도·계량 -->
+    <section id="tab-tools" class="screen" aria-label="온도·계량" hidden>
+      <div class="readout" aria-live="polite">
+        <p class="readout-label">필요한 물 온도</p>
+        <p class="readout-value"><span id="ddt-water">–</span><small>°C</small></p>
+        <p class="readout-caption" id="ddt-formula"></p>
+        <div class="badges">
+          <span class="badge">공식 배수 <b id="ddt-multiplier">×3</b></span>
+        </div>
+      </div>
+      <p id="ddt-message" class="notice" role="status" hidden></p>
+
+      <div class="panel">
+        <h2>반죽 온도(DDT)</h2>
+        <div class="field-grid">
+          <div class="field">
+            <label for="ddt-desired">희망 반죽 온도</label>
+            <span class="unit-input"><input id="ddt-desired" type="number" step="any" value="26"><i>°C</i></span>
+          </div>
+          <div class="field">
+            <label for="ddt-room">실내 온도</label>
+            <span class="unit-input"><input id="ddt-room" type="number" step="any" value="22"><i>°C</i></span>
+          </div>
+          <div class="field">
+            <label for="ddt-flour">밀가루 온도</label>
+            <span class="unit-input"><input id="ddt-flour" type="number" step="any" value="21"><i>°C</i></span>
+          </div>
+          <div class="field">
+            <label for="ddt-friction">마찰계수</label>
+            <span class="unit-input"><input id="ddt-friction" type="number" step="any" value="24"><i>°C</i></span>
+          </div>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="ddt-use-preferment">
+          <span>사전반죽(르방·풀리쉬 등) 사용</span>
+        </label>
+        <div class="field" id="ddt-preferment-field" hidden>
+          <label for="ddt-preferment">사전반죽 온도</label>
+          <span class="unit-input"><input id="ddt-preferment" type="number" step="any" value="20"><i>°C</i></span>
+        </div>
+        <p class="hint">마찰계수는 반죽기와 반죽 시간에 따라 달라집니다. 실제 반죽 온도가 희망 온도보다 높게 나왔다면 값을 올리세요.</p>
+      </div>
+
+      <div class="panel">
+        <h2>계량 단위 변환</h2>
+        <div class="field">
+          <label for="density-ingredient">재료</label>
+          <select id="density-ingredient"></select>
+        </div>
+        <div class="field">
+          <label for="density-amount">값</label>
+          <input id="density-amount" type="number" inputmode="decimal" min="0" step="any" value="1">
+        </div>
+        <div class="unit-pair">
+          <div class="field">
+            <label for="density-from">바꿀 단위</label>
+            <select id="density-from"></select>
+          </div>
+          <button type="button" id="density-swap" class="btn btn-icon" aria-label="단위 서로 바꾸기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>
+          </button>
+          <div class="field">
+            <label for="density-to">결과 단위</label>
+            <select id="density-to"></select>
+          </div>
+        </div>
+        <p class="conversion" id="density-result" aria-live="polite"></p>
+        <p class="hint" id="density-note"></p>
+      </div>
+    </section>
+
+    <!-- 4. 레시피 도감 -->
+    <section id="tab-recipes" class="screen" aria-label="레시피 도감" hidden>
+      <div class="field">
+        <label for="recipe-search">레시피 검색</label>
+        <input id="recipe-search" type="search" placeholder="예: 식빵, croissant, 크림치즈" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div id="recipe-chips" class="chips" role="group" aria-label="분류"></div>
+      <p id="recipe-empty" class="empty" hidden>검색 결과가 없습니다. 다른 이름이나 재료로 찾아보세요.</p>
+      <ul id="recipe-list" class="cards"></ul>
+    </section>
+
+    <!-- 5. 내 레시피 -->
+    <section id="tab-mine" class="screen" aria-label="내 레시피" hidden>
+      <div class="panel">
+        <h2>저장한 배합 <span class="count" id="mine-count"></span></h2>
+        <p id="mine-empty" class="empty" hidden>아직 저장한 배합이 없습니다. 비율 계산기에서 「내 레시피로 저장」을 누르면 여기에 모입니다.</p>
+        <ul id="mine-list" class="mine-list"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>백업</h2>
+        <p class="hint">저장한 배합은 이 기기에만 있습니다. 앱을 지우거나 기기를 바꾸기 전에 내보낸 텍스트를 메모장이나 메일에 보관하세요.</p>
+        <button type="button" id="export-json" class="btn btn-wide">JSON 내보내기</button>
+        <div id="export-area" hidden>
+          <div class="field">
+            <label for="export-text">백업 내용</label>
+            <textarea id="export-text" rows="6" readonly spellcheck="false"></textarea>
+          </div>
+          <div class="button-row">
+            <button type="button" id="copy-json" class="btn btn-primary">텍스트 복사</button>
+            <button type="button" id="download-json" class="btn">파일로 저장</button>
+          </div>
+          <p class="hint">기기에 따라 파일 저장이 시작되지 않을 수 있습니다. 그럴 때는 텍스트를 복사해 보관하세요.</p>
+        </div>
+        <div class="field">
+          <label for="import-text">JSON 가져오기</label>
+          <textarea id="import-text" rows="4" placeholder="내보낸 백업 내용을 여기에 붙여넣으세요" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+        <p id="import-message" class="notice" role="status" hidden></p>
+        <button type="button" id="import-json" class="btn btn-wide">가져오기</button>
+      </div>
+
+      <div class="panel">
+        <h2>설정</h2>
+        <fieldset class="segmented">
+          <legend>글자 크기</legend>
+          <label><input type="radio" name="text-size" value="normal" checked><span>보통</span></label>
+          <label><input type="radio" name="text-size" value="large"><span>크게</span></label>
+        </fieldset>
+        <button type="button" id="reset-data" class="btn btn-danger btn-wide">데이터 초기화</button>
+      </div>
+
+      <div class="panel">
+        <h2>앱 정보</h2>
+        <dl class="info">
+          <div><dt>버전</dt><dd>1.0.0</dd></div>
+          <div><dt>라이선스</dt><dd>김성구 (SG CodeLab)</dd></div>
+          <div><dt>네트워크</dt><dd>사용하지 않음. 모든 기능이 오프라인에서 동작합니다.</dd></div>
+          <div><dt>개인정보</dt><dd>수집하지 않음. 배합과 설정은 이 기기에만 저장됩니다.</dd></div>
+          <div><dt>개인정보 문의</dt><dd class="selectable">schato0904@gmail.com</dd></div>
+        </dl>
+        <p class="hint">계산 결과는 참고용입니다. 재료 상태와 오븐에 따라 조정하세요.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="주요 화면">
+    <button type="button" data-tab="calc" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1.5 11h-11zM12 9V6M7 6h10M12 13v3"/></svg>
+      <span>비율 계산기</span>
+    </button>
+    <button type="button" data-tab="pan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="8" rx="9" ry="3.5"/><path d="M3 8l1.5 8c.3 2 3.6 3.5 7.500 3.5s7.200-1.5 7.500-3.5L21 8"/></svg>
+      <span>팬 환산기</span>
+    </button>
+    <button type="button" data-tab="tools">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8M17 6h3M17 10h3"/></svg>
+      <span>온도·계량</span>
+    </button>
+    <button type="button" data-tab="recipes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>
+      <span>레시피 도감</span>
+    </button>
+    <button type="button" data-tab="mine">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+      <span>내 레시피</span>
+    </button>
+  </nav>
+
+  <!-- 레시피 상세 -->
+  <dialog id="recipe-dialog" class="sheet" aria-labelledby="detail-name">
+    <div class="sheet-head">
+      <div>
+        <h2 id="detail-name"></h2>
+        <p id="detail-sub"></p>
+      </div>
+      <button type="button" id="detail-close" class="btn btn-icon" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="badges" id="detail-badges"></div>
+      <table class="data-table">
+        <thead><tr><th scope="col">재료</th><th scope="col">%</th><th scope="col">가루 500g 기준</th></tr></thead>
+        <tbody id="detail-rows"></tbody>
+      </table>
+      <p class="tags" id="detail-tags"></p>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" id="detail-load" class="btn btn-primary btn-wide">계산기로 불러오기</button>
+    </div>
+  </dialog>
+
+  <!-- 확인·입력 창 -->
+  <dialog id="prompt-dialog" class="prompt" aria-labelledby="prompt-title">
+    <form method="dialog" id="prompt-form">
+      <h2 id="prompt-title"></h2>
+      <p id="prompt-message"></p>
+      <div class="field" id="prompt-field" hidden>
+        <label for="prompt-input">이름</label>
+        <input id="prompt-input" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">
+        <p id="prompt-error" class="field-error" role="alert" hidden>이름을 입력하세요.</p>
+      </div>
+      <div id="prompt-actions" class="button-stack"></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button type="button" id="toast-undo" hidden>되돌리기</button>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

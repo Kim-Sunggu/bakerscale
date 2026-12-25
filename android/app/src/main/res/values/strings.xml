@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">베이커스케일</string>
+    <string name="title_activity_main">베이커스케일</string>
+    <string name="package_name">com.sgcodelab.bakerscale</string>
+    <string name="custom_url_scheme">com.sgcodelab.bakerscale</string>
+</resources>

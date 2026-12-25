@@ -1,0 +1,24 @@
+{
+  "name": "bakerscale",
+  "version": "1.0.0",
+  "description": "광고·로그인 없는 오프라인 제빵퍼센트, 팬 환산, 물 온도 계산기",
+  "author": "김성구 (SG CodeLab)",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "icon": "python3 scripts/generate_icon.py",
+    "patch:android": "node scripts/patch_android.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}
