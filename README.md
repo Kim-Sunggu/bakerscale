@@ -64,10 +64,11 @@ npm test
 ## 빌드
 
 ```bash
-cd android && ./gradlew assembleDebug bundleRelease
+cd android && ./gradlew assembleDebug assembleRelease bundleRelease
 ```
 
 - 디버그 APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+- 릴리스 APK: `android/app/build/outputs/apk/release/app-release.apk` (itch.io 등 직접 배포용)
 - 릴리스 AAB: `android/app/build/outputs/bundle/release/app-release.aab`
 
 `android/keystore.properties`가 없으면 릴리스 AAB도 디버그 키로 서명됩니다. 빌드 확인용이며 Play Console에는 올릴 수 없습니다.
@@ -77,6 +78,7 @@ cd android && ./gradlew assembleDebug bundleRelease
 `main` 브랜치에 푸시하거나 풀 리퀘스트를 열면 테스트와 빌드가 실행됩니다. Actions 탭에서 **Build Android (APK & AAB)** 를 골라 직접 실행할 수도 있습니다. 결과물은 실행 화면 아래의 Artifacts에서 14일 동안 받을 수 있습니다.
 
 - `bakerscale-debug-apk`: 기기 테스트용 APK
+- `bakerscale-release-apk`: itch.io 등 직접 배포용 릴리스 APK (아래 시크릿을 등록했을 때)
 - `bakerscale-release-aab`: Play Console 업로드용 AAB (아래 시크릿을 등록했을 때)
 
 `node_modules/`, `android/keystore.properties`, `*.keystore`, `*.jks`는 저장소에 커밋하지 마세요. Capacitor가 만드는 `android/.gitignore`는 키스토어 파일을 막아 주지 않습니다.
